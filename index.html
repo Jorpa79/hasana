@@ -16,8 +16,8 @@
 <script>
 /* ── Configuración ──────────────────────────────────────────────
    Pega aquí la URL de la implementación de Apps Script (termina en /exec). */
-window.SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzFUYCLy8iH_VNG1SBh_D_pD2sq38e7AfNyF7iCV5w74wifB3PuYFsEOUPZdSK3rEbESg/exec';
-window.FRONT_VERSION = '1.2.0';
+window.SCRIPT_URL = 'REEMPLAZA_CON_LA_URL_EXEC';
+window.FRONT_VERSION = '1.2.1';
 </script>
 <style>
 :root{
@@ -354,7 +354,7 @@ body.has-bell .page-head{padding-right:60px}
     <!-- Resumen -->
     <section class="view" id="v-resumen"><div class="page">
       <div class="page-head"><div><h1 id="res-saludo">Hola</h1><p id="res-fecha"></p></div>
-        <div class="toolbar"><button class="btn sun" data-go="vender" data-roles="Administrador,Ventas"><i class="fas fa-cash-register"></i> Nueva venta</button><button class="btn sun" type="button" data-roles="Vendedor" onclick="ir('cotizaciones');editarCotizacion(null)"><i class="fas fa-plus"></i> Nueva cotización</button></div></div>
+        <div class="toolbar"><button class="btn sun" data-go="vender" data-roles="Administrador,Ventas,Vendedor"><i class="fas fa-cash-register"></i> Nueva venta</button><button class="btn sun" type="button" data-roles="Vendedor" onclick="ir('cotizaciones');editarCotizacion(null)"><i class="fas fa-plus"></i> Nueva cotización</button></div></div>
       <div class="today">
         <div class="today-main">
           <svg class="drop" viewBox="0 0 100 130"><path d="M50 0C50 0 0 58 0 86a50 50 0 0 0 100 0C100 58 50 0 50 0z" fill="#fff"/></svg>
@@ -551,9 +551,18 @@ body.has-bell .page-head{padding-right:60px}
       </div>
     </div></section>
 
+    <!-- Administración de usuarios (solo Administrador) -->
+    <section class="view" id="v-usuarios"><div class="page">
+      <div class="page-head"><div><h1>Administración de usuarios</h1><p>Gestiona perfiles, contraseñas, estatus y privilegios de acceso.</p></div><button class="btn" id="btn-nuevo-us"><i class="fas fa-user-plus"></i> Nuevo usuario</button></div>
+      <div class="card card-pad" style="margin-bottom:14px"><strong>Control de acceso Hasana</strong><p class="help" style="margin:5px 0 0">Crea usuarios, asigna un perfil base y habilita únicamente los módulos que necesita cada persona. Los permisos administrativos críticos permanecen exclusivos del Administrador.</p></div>
+      <div class="card"><div class="filters" style="justify-content:space-between;padding:14px"><span class="muted" id="us-count"></span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Privilegios</th><th>Estatus</th><th></th></tr></thead><tbody id="us-rows"></tbody></table></div>
+      </div>
+    </div></section>
+
     <!-- Configuración -->
     <section class="view" id="v-config"><div class="page">
-      <div class="page-head"><div><h1>Configuración</h1></div><div class="chips"><button class="chip on" data-cfg="negocio">Negocio</button><button class="chip" data-cfg="usuarios">Usuarios</button><button class="chip" data-cfg="ejemplo">Datos de ejemplo</button></div></div>
+      <div class="page-head"><div><h1>Configuración</h1></div><div class="chips"><button class="chip on" data-cfg="negocio">Negocio</button><button class="chip" data-cfg="ejemplo">Datos de ejemplo</button></div></div>
       <div class="card card-pad" id="cfg-negocio" style="display:grid;gap:14px">
         <div class="row"><div class="field"><label class="lbl" for="cf-nombreNegocio">Nombre del negocio</label><input class="inp" id="cf-nombreNegocio"></div><div class="field"><label class="lbl" for="cf-lema">Lema</label><input class="inp" id="cf-lema"></div></div>
         <div class="row"><div class="field"><label class="lbl" for="cf-telefono">Teléfono</label><input class="inp" id="cf-telefono"></div><div class="field"><label class="lbl" for="cf-correo">Correo</label><input class="inp" id="cf-correo"></div></div>
@@ -576,10 +585,6 @@ body.has-bell .page-head{padding-right:60px}
         <div class="field"><label class="lbl" for="cf-categoriasIngreso">Categorías de ingresos (separadas por coma)</label><input class="inp" id="cf-categoriasIngreso"></div>
         <div class="field"><label class="lbl" for="cf-categoriasEgreso">Categorías de gastos (separadas por coma)</label><textarea class="inp" id="cf-categoriasEgreso" rows="2"></textarea></div>
         <div><button class="btn" id="btn-cfg-save"><i class="fas fa-floppy-disk"></i> Guardar configuración</button></div>
-      </div>
-      <div class="card hidden" id="cfg-usuarios">
-        <div class="filters" style="justify-content:space-between"><span class="muted" id="us-count"></span><button class="btn sm" id="btn-nuevo-us"><i class="fas fa-user-plus"></i> Nuevo usuario</button></div>
-        <div class="tbl-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estatus</th><th></th></tr></thead><tbody id="us-rows"></tbody></table></div>
       </div>
       <div class="card card-pad hidden" id="cfg-ejemplo" style="display:grid;gap:12px">
         <p style="margin:0">Para la demostración puedes cargar 6 productos, 3 clientes y 2 proveedores de ejemplo. Todos dicen «ejemplo» en el nombre, y al borrarlos se quitan también sus ventas y cotizaciones. Tus datos reales no se tocan.</p>
@@ -631,6 +636,9 @@ body.has-bell .page-head{padding-right:60px}
 'use strict';
 const $ = id => document.getElementById(id);
 const A='Administrador', V='Ventas', W='Almacén', VE='Vendedor';
+const PERM_UI=[['ventas','Ventas de mostrador e historial'],['cotizaciones','Cotizaciones'],['clientes','Clientes'],['productos','Consultar productos'],['productos_editar','Alta y edición de productos'],['inventario','Inventario y movimientos'],['compras','Compras'],['proveedores','Proveedores'],['consumos','Consumo de materias primas'],['cobranza','Cobranza y abonos'],['reportes','Reportes'],['agenda','Agenda']];
+const DEFAULT_PERM_UI={Administrador:PERM_UI.map(x=>x[0]),Ventas:['ventas','cotizaciones','clientes','productos','cobranza','reportes','agenda'],Vendedor:['ventas','cotizaciones','clientes','productos','agenda'], 'Almacén':['productos','productos_editar','inventario','compras','proveedores','consumos','agenda']};
+function tienePermisoUI(k){const u=SESSION&&SESSION.user;if(!u)return false;if(u.rol===A)return true;const p=Array.isArray(u.permisos)?u.permisos:(DEFAULT_PERM_UI[u.rol]||[]);return p.includes(k);}
 const KEY_SESSION='hasana_cn_session';
 let SESSION=null;
 const S={cfg:{},productos:[],clientes:[],ventas:[],cotizaciones:[],proveedores:[],compras:[],movimientos:[]};
@@ -787,31 +795,32 @@ $('btn-logout').onclick=logout;
 
 /* ═══ Menú y vistas ═══ */
 const VISTAS={
-  resumen:{t:'Resumen',i:'fa-chart-simple',g:'Operación',r:[A,V,W,VE]},
-  vender:{t:'Nueva venta',i:'fa-cash-register',g:'Operación',r:[A,V]},
-  ventas:{t:'Ventas',i:'fa-receipt',g:'Operación',r:[A,V]},
-  cotizaciones:{t:'Cotizaciones',i:'fa-file-invoice-dollar',g:'Operación',r:[A,V,VE]},
-  cobranza:{t:'Cobranza',i:'fa-hand-holding-dollar',g:'Operación',r:[A,V]},
-  agenda:{t:'Agenda',i:'fa-calendar-days',g:'Operación',r:[A,V,W,VE]},
-  productos:{t:'Productos',i:'fa-pump-soap',g:'Almacén',r:[A,V,W,VE]},
-  inventario:{t:'Inventario',i:'fa-boxes-stacked',g:'Almacén',r:[A,W]},
-  compras:{t:'Compras',i:'fa-truck-ramp-box',g:'Almacén',r:[A,W]},
-  clientes:{t:'Clientes',i:'fa-users',g:'Contactos',r:[A,V,VE]},
-  proveedores:{t:'Proveedores',i:'fa-industry',g:'Contactos',r:[A,W]},
-  caja:{t:'Ingresos y egresos',i:'fa-scale-balanced',g:'Gestión',r:[A]},
-  reportes:{t:'Reportes',i:'fa-chart-line',g:'Gestión',r:[A,V]},
-  importar:{t:'Importar Excel',i:'fa-file-import',g:'Gestión',r:[A,W]},
-  config:{t:'Configuración',i:'fa-gear',g:'Gestión',r:[A]}
+  resumen:{t:'Resumen',i:'fa-chart-simple',g:'Operación',p:'ventas'},
+  vender:{t:'Nueva venta',i:'fa-cash-register',g:'Operación',p:'ventas'},
+  ventas:{t:'Ventas',i:'fa-receipt',g:'Operación',p:'ventas'},
+  cotizaciones:{t:'Cotizaciones',i:'fa-file-invoice-dollar',g:'Operación',p:'cotizaciones'},
+  cobranza:{t:'Cobranza',i:'fa-hand-holding-dollar',g:'Operación',p:'cobranza'},
+  agenda:{t:'Agenda',i:'fa-calendar-days',g:'Operación',p:'agenda'},
+  productos:{t:'Productos',i:'fa-pump-soap',g:'Almacén',p:'productos'},
+  inventario:{t:'Inventario',i:'fa-boxes-stacked',g:'Almacén',p:'inventario'},
+  compras:{t:'Compras',i:'fa-truck-ramp-box',g:'Almacén',p:'compras'},
+  clientes:{t:'Clientes',i:'fa-users',g:'Contactos',p:'clientes'},
+  proveedores:{t:'Proveedores',i:'fa-industry',g:'Contactos',p:'proveedores'},
+  caja:{t:'Ingresos y egresos',i:'fa-scale-balanced',g:'Gestión',admin:true},
+  reportes:{t:'Reportes',i:'fa-chart-line',g:'Gestión',p:'reportes'},
+  importar:{t:'Importar Excel',i:'fa-file-import',g:'Gestión',admin:true},
+  config:{t:'Configuración',i:'fa-gear',g:'Gestión',admin:true},
+  usuarios:{t:'Administración de usuarios',i:'fa-user-shield',g:'Administración',admin:true}
 };
-const puede=v=>VISTAS[v]&&VISTAS[v].r.includes(rol());
+const puede=v=>!!VISTAS[v]&&(v==='resumen'?!!SESSION:(VISTAS[v].admin?rol()===A:tienePermisoUI(VISTAS[v].p)));
 let VISTA='';
 function construirMenu(){
   let g='',h='';
   Object.entries(VISTAS).forEach(([k,v])=>{if(!puede(k))return;if(v.g!==g){g=v.g;h+=`<div class="nav-group">${esc(g)}</div>`;}h+=`<button class="nav" type="button" data-go="${k}" id="nav-${k}"><i class="fas ${v.i}"></i>${esc(v.t)}</button>`;});
   $('nav').innerHTML=h;
-  const abajo=es(W)?['resumen','inventario','compras']:es(VE)?['resumen','cotizaciones','agenda']:['resumen','vender','cotizaciones'];
+  const abajo=es(W)&&!tienePermisoUI('ventas')?['resumen','inventario','compras']:['resumen',puede('vender')?'vender':'cotizaciones',puede('cotizaciones')?'cotizaciones':'agenda'];
   $('bottom-nav').innerHTML=abajo.map(k=>`<button type="button" data-go="${k}" id="bn-${k}" class="${k==='vender'?'main':''}"><i class="fas ${VISTAS[k].i}"></i>${k==='vender'?'Vender':esc(VISTAS[k].t)}</button>`).join('')+`<button type="button" onclick="drawer(true)"><i class="fas fa-bars"></i>Más</button>`;
-  document.querySelectorAll('[data-roles]').forEach(el=>el.classList.toggle('hidden',!el.dataset.roles.split(',').includes(rol())));
+  document.querySelectorAll('[data-roles]').forEach(el=>{const roles=el.dataset.roles.split(',');const ok=roles.includes(rol())||(el.dataset.go==='vender'&&tienePermisoUI('ventas'));el.classList.toggle('hidden',!ok);});
   actualizarCampana();pintarInstalar();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();ir(b.dataset.go);}});
@@ -828,10 +837,10 @@ function ir(v,inicial){
   refrescar(v);
 }
 // Al entrar a una sección se traen los datos más recientes (otros usuarios pudieron cambiarlos), como máximo cada 3 s.
-const REFRESCO={resumen:['productos','ventas','cotizaciones','compras'],vender:['productos'],ventas:['ventas'],cotizaciones:['cotizaciones','productos'],productos:['productos'],inventario:['productos','movimientos'],compras:['compras','productos'],clientes:['clientes'],proveedores:['proveedores']};
+const REFRESCO={resumen:['productos','ventas','cotizaciones','compras'],vender:['productos'],ventas:['ventas'],cotizaciones:['cotizaciones','productos'],productos:['productos'],inventario:['productos','movimientos','consumos'],compras:['compras','productos'],clientes:['clientes'],proveedores:['proveedores']};
 const ULTIMO={};
 async function refrescar(v){
-  const ks=(REFRESCO[v]||[]).filter(k=>RECARGA_ROLES[k].includes(rol())&&Date.now()-(ULTIMO[k]||0)>3000);
+  const ks=(REFRESCO[v]||[]).filter(k=>REFRESCA_ROLES[k].some(tienePermisoUI)&&Date.now()-(ULTIMO[k]||0)>3000);
   if(!ks.length)return;ks.forEach(k=>ULTIMO[k]=Date.now());
   try{await recargar(ks);}catch(e){}
 }
@@ -847,11 +856,11 @@ function aplicarMarca(){
   try{localStorage.setItem('hasana_cn_biz',n);}catch(e){}
 }
 const RECARGA={productos:['getProductos','productos'],clientes:['getClientes','clientes'],ventas:['getVentas','ventas'],cotizaciones:['getCotizaciones','cotizaciones'],proveedores:['getProveedores','proveedores'],compras:['getCompras','compras'],movimientos:['getMovimientos','movimientos',{limite:1000}],consumos:['getConsumos','consumos',{limite:500}]};
-const RECARGA_ROLES={clientes:[A,V,VE],ventas:[A,V],cotizaciones:[A,V,VE],proveedores:[A,W],compras:[A,W],movimientos:[A,W],productos:[A,V,W,VE]};
+const REFRESCA_ROLES={clientes:['clientes'],ventas:['ventas'],cotizaciones:['cotizaciones'],proveedores:['proveedores'],compras:['compras'],movimientos:['inventario'],consumos:['consumos'],productos:['productos']};
 const SEQ={};
 async function recargar(claves){
   // Solo se aplica la respuesta de la petición más reciente de cada lista: una vieja que llegue tarde no pisa datos nuevos.
-  await Promise.all(claves.filter(k=>RECARGA_ROLES[k].includes(rol())).map(async k=>{const [a,campo,d]=RECARGA[k];const n=SEQ[k]=(SEQ[k]||0)+1;const r=await call(a,d);if(n===SEQ[k])S[k]=r[campo];}));
+  await Promise.all(claves.filter(k=>REFRESCA_ROLES[k].some(tienePermisoUI)).map(async k=>{const [a,campo,d]=RECARGA[k];const n=SEQ[k]=(SEQ[k]||0)+1;const r=await call(a,d);if(n===SEQ[k])S[k]=r[campo];}));
   actualizarCampana();
   (PINTAR[VISTA]||(()=>{}))();
 }
@@ -1621,9 +1630,8 @@ document.querySelectorAll('[data-cfg]').forEach(b=>b.onclick=()=>{CFG_TAB=b.data
 const CFG_CAMPOS=['nombreCorto','correoAlertas','categoriasIngreso','categoriasEgreso','nombreNegocio','lema','telefono','correo','direccion','emisorNombre','emisorRFC','emisorRegimen','lugarExpedicion','vigenciaCotizacion','folioCotizacionPrefijo','folioCotizacionInicio','terminosCotizacion'];
 let CFG_INCL='false';
 function pintarConfig(){
-  ['negocio','usuarios','ejemplo'].forEach(t=>$('cfg-'+t).classList.toggle('hidden',t!==CFG_TAB));
+  ['negocio','ejemplo'].forEach(t=>$('cfg-'+t).classList.toggle('hidden',t!==CFG_TAB));
   if(CFG_TAB==='negocio'){CFG_CAMPOS.forEach(k=>$('cf-'+k).value=S.cfg[k]||'');$('cf-ivaPct').value=r2((Number(S.cfg.ivaTasa)||0)*100);CFG_INCL=String(S.cfg.preciosIncluyenIVA);$('cf-incl').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG_INCL));}
-  if(CFG_TAB==='usuarios')cargarUsuarios();
 }
 $('cf-incl').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG_INCL=b.dataset.v;$('cf-incl').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
 $('btn-cfg-save').onclick=async()=>{
@@ -1632,27 +1640,34 @@ $('btn-cfg-save').onclick=async()=>{
 };
 async function cargarUsuarios(){
   try{const r=await call('getUsuarios');USUARIOS=r.usuarios;
-    $('us-count').textContent=`${USUARIOS.length} usuario${USUARIOS.length===1?'':'s'}`;
-    $('us-rows').innerHTML=USUARIOS.map(u=>`<tr><td><strong>${esc(u.nombre)}</strong>${u.username===SESSION.user.username?' <span class="badge b-info">Tú</span>':''}</td><td class="mono">${esc(u.username)}</td><td>${esc(u.rol)}</td><td>${!u.activo?'<span class="badge">Inactivo</span>':u.mustChange?'<span class="badge b-pend">Falta su primer ingreso</span>':'<span class="badge b-ok">Activo</span>'}</td><td class="num" style="white-space:nowrap"><button class="btn ghost sm" type="button" data-ued="${esc(u.id)}">Editar</button> <button class="btn ghost sm" type="button" data-urs="${esc(u.id)}">Reiniciar contraseña</button></td></tr>`).join('');
+    $('us-count').textContent=`${USUARIOS.length} usuario${USUARIOS.length===1?'':'s'} · administra perfiles, contraseñas y privilegios`;
+    $('us-rows').innerHTML=USUARIOS.map(u=>`<tr><td><strong>${esc(u.nombre)}</strong>${u.username===SESSION.user.username?' <span class="badge b-info">Tú</span>':''}</td><td class="mono">${esc(u.username)}</td><td>${esc(u.rol)}</td><td>${u.rol===A?'Todos':(u.permisos||[]).length+' módulos'}</td><td>${!u.activo?'<span class="badge">Inactivo</span>':u.mustChange?'<span class="badge b-pend">Cambio de contraseña pendiente</span>':'<span class="badge b-ok">Activo</span>'}</td><td class="num" style="white-space:nowrap"><button class="btn ghost sm" type="button" data-ued="${esc(u.id)}">Editar perfil</button> <button class="btn ghost sm" type="button" data-urs="${esc(u.id)}">Restablecer contraseña</button></td></tr>`).join('');
   }catch(e){toast(e.message,'err');}
 }
 $('us-rows').addEventListener('click',async e=>{
   const ed=e.target.closest('[data-ued]'),rs=e.target.closest('[data-urs]');
   if(ed)editarUsuario(USUARIOS.find(u=>u.id===ed.dataset.ued));
-  if(rs){const u=USUARIOS.find(x=>x.id===rs.dataset.urs);if(!await confirmar(`¿Reiniciar la contraseña de ${u.nombre}? Se cerrarán sus sesiones abiertas.`,'Reiniciar'))return;
+  if(rs){const u=USUARIOS.find(x=>x.id===rs.dataset.urs);if(!await confirmar(`¿Restablecer la contraseña de ${u.nombre}? Se cerrarán sus sesiones abiertas.`,'Restablecer'))return;
     try{const r=await call('resetPassword',{id:u.id});mostrarTemporal(u.username,r.passwordTemporal);cargarUsuarios();}catch(err){toast(err.message,'err');}}
 });
 $('btn-nuevo-us').onclick=()=>editarUsuario(null);
-const AYUDA_ROL={'Administrador':'Todo: configuración, usuarios, ingresos y egresos, cancelaciones e importación.','Ventas':'Vende en mostrador, convierte cotizaciones en venta, registra clientes y abonos, y ve reportes de ventas.','Vendedor':'Solo cotiza (con precio de mostrador, mayoreo o revendedor). Ve sus propias cotizaciones y su agenda, y descarga en PDF sus cotizaciones y las notas de venta que salgan de ellas.','Almacén':'Productos, inventario, compras, proveedores e importación de productos.'};
+const AYUDA_ROL={'Administrador':'Acceso completo, incluida la administración de usuarios y configuración.','Ventas':'Ventas, cotizaciones, clientes, cobranza y reportes.','Vendedor':'Puede realizar ventas de mostrador y cotizaciones. Solo consulta sus propias ventas.','Almacén':'Productos, inventario, compras, proveedores y consumo de materias primas.'};
+function permisosBaseUI(r){return (DEFAULT_PERM_UI[r]||[]).slice();}
 function editarUsuario(u){
-  modal({titulo:u?'Editar usuario':'Nuevo usuario',cuerpo:`<div class="field"><label class="lbl" for="uf-n">Nombre completo</label><input class="inp" id="uf-n" value="${esc(u?u.nombre:'')}" maxlength="80"></div>
+  const actual=(u&&Array.isArray(u.permisos)?u.permisos:permisosBaseUI(u?u.rol:V));
+  const controles=()=>PERM_UI.map(([k,t])=>`<label class="help" style="display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid var(--line)"><input type="checkbox" class="uf-perm" value="${k}" ${actual.includes(k)?'checked':''}> ${esc(t)}</label>`).join('');
+  modal({titulo:u?'Administrar perfil':'Crear usuario',cuerpo:`<div class="field"><label class="lbl" for="uf-n">Nombre completo</label><input class="inp" id="uf-n" value="${esc(u?u.nombre:'')}" maxlength="80"></div>
     <div class="row"><div class="field"><label class="lbl" for="uf-u">Usuario</label><input class="inp mono" id="uf-u" value="${esc(u?u.username:'')}" ${u?'disabled':''} autocapitalize="none" placeholder="ej. maria"></div>
-    <div class="field"><label class="lbl" for="uf-r">Rol</label><select class="inp" id="uf-r">${[A,V,VE,W].map(r=>`<option ${u&&u.rol===r?'selected':''}>${r}</option>`).join('')}</select></div></div>
-    <p class="help" id="uf-h" style="margin:0"></p>${u?`<label class="help" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="uf-a" ${u.activo?'checked':''}> Activo</label>`:''}`,
-    botones:[{texto:'Cancelar',clase:'ghost'},{texto:u?'Guardar cambios':'Crear usuario',accion:async()=>{
-      const r=await call('saveUsuario',{id:u?u.id:'',nombre:val('uf-n'),username:val('uf-u'),rol:val('uf-r'),activo:u?$('uf-a').checked:true});
-      if(r.passwordTemporal)mostrarTemporal(r.usuario.username,r.passwordTemporal);else{cerrarModal();toast('Cambios guardados.');}cargarUsuarios();}}]});
-  const h=()=>$('uf-h').textContent=AYUDA_ROL[val('uf-r')];$('uf-r').onchange=h;h();
+    <div class="field"><label class="lbl" for="uf-r">Perfil base</label><select class="inp" id="uf-r">${[A,V,VE,W].map(r=>`<option ${u&&u.rol===r?'selected':''}>${r}</option>`).join('')}</select></div></div>
+    <div class="field" style="margin-top:12px"><span class="lbl">Privilegios individuales</span><p class="help">Selecciona los módulos que esta persona podrá utilizar. Los permisos administrativos críticos permanecen exclusivos del Administrador.</p><div id="uf-perms" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px">${controles()}</div></div>
+    <p class="help" id="uf-h" style="margin:0"></p>${u?`<label class="help" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="uf-a" ${u.activo?'checked':''}> Usuario activo</label>`:''}`,
+    botones:[{texto:'Cancelar',clase:'ghost'},{texto:u?'Guardar privilegios':'Crear usuario',accion:async()=>{
+      const permisos=Array.from(document.querySelectorAll('.uf-perm:checked')).map(x=>x.value);
+      const r=await call('saveUsuario',{id:u?u.id:'',nombre:val('uf-n'),username:val('uf-u'),rol:val('uf-r'),activo:u?$('uf-a').checked:true,permisos});
+      if(r.passwordTemporal)mostrarTemporal(r.usuario.username,r.passwordTemporal);else{cerrarModal();toast('Perfil y privilegios actualizados. El usuario deberá iniciar sesión nuevamente.');}cargarUsuarios();}}]});
+  const h=()=>$('uf-h').textContent=AYUDA_ROL[val('uf-r')]||'';
+  $('uf-r').onchange=()=>{const nuevoRol=val('uf-r'),defaults=permisosBaseUI(nuevoRol);document.querySelectorAll('.uf-perm').forEach(x=>{x.checked=defaults.includes(x.value);x.disabled=nuevoRol===A;});h();if(nuevoRol===A)$('uf-h').textContent='El perfil Administrador conserva todos los privilegios.';};h();
+  if(val('uf-r')===A){document.querySelectorAll('.uf-perm').forEach(x=>{x.checked=true;x.disabled=true;});$('uf-h').textContent='El perfil Administrador conserva todos los privilegios.';}
 }
 function mostrarTemporal(user,pwd){
   modal({titulo:'Contraseña temporal',cuerpo:`<p style="margin:0">Entrégale a <strong>${esc(user)}</strong> esta contraseña. El sistema le pedirá cambiarla al entrar.</p><div class="temp-pwd" id="temp-pwd">${esc(pwd)}</div><p class="help" style="margin:0">No se guarda en ningún lado y no se vuelve a mostrar. Si se pierde, reiníciala otra vez.</p>`,
@@ -1764,7 +1779,7 @@ $('btn-cj-csv').onclick=()=>{if(!CJ.datos)return;const r=CJ.datos;descargarCSV(`
 /* ═══ Pintado por vista (errores de red se muestran en aviso) ═══ */
 const conAviso=f=>async(...a)=>{try{await f(...a);}catch(e){toast(e.message,'err');}};
 const PINTAR={resumen:conAviso(pintarResumen),vender:pintarVender,ventas:pintarVentas,cotizaciones:pintarCotizaciones,cobranza:conAviso(pintarCobranza),productos:pintarProductos,
-  inventario:pintarInventario,compras:pintarCompras,clientes:pintarClientes,proveedores:pintarProveedores,reportes:conAviso(()=>pintarReportes(false)),importar:pintarImportar,config:pintarConfig,agenda:conAviso(()=>pintarAgenda(false)),caja:conAviso(pintarCaja)};
+  inventario:pintarInventario,compras:pintarCompras,clientes:pintarClientes,proveedores:pintarProveedores,reportes:conAviso(()=>pintarReportes(false)),importar:pintarImportar,config:pintarConfig,usuarios:cargarUsuarios,agenda:conAviso(()=>pintarAgenda(false)),caja:conAviso(pintarCaja)};
 window.addEventListener('unhandledrejection',e=>{if(e.reason&&e.reason.message){toast(e.reason.message,'err');e.preventDefault();}});
 
 /* ═══ Arranque ═══ */
